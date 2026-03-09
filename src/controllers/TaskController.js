@@ -21,10 +21,10 @@ class TaskController {
     // POST /api/tasks
     async create(req, res) {
         try {
-            const { title, description } = req.body;
+            const { title, description, dueDate } = req.body;
             const userId = req.session.userId;
 
-            const task = await this.taskService.create(title, description, userId);
+            const task = await this.taskService.create(title, description, dueDate, userId);
 
             res.status(201).json({
                 success: true,
@@ -57,9 +57,9 @@ class TaskController {
         try {
             const taskId = parseInt(req.params.id);
             const userId = req.session.userId;
-            const { title, description } = req.body;
+            const { title, description, dueDate } = req.body;
 
-            const task = await this.taskService.update(taskId, userId, { title, description });
+            const task = await this.taskService.update(taskId, userId, { title, description, dueDate });
 
             res.json({
                 success: true,

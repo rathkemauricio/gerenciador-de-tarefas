@@ -12,13 +12,14 @@ class TaskService {
     /**
      * Cria uma nova tarefa para o usuário autenticado.
      */
-    async create(title, description, userId) {
+    async create(title, description, dueDate, userId) {
         validateTask({ title });
 
         const task = await prisma.task.create({
             data: {
                 title: title.trim(),
                 description: description ? description.trim() : '',
+                dueDate: dueDate ? new Date(dueDate) : null,
                 userId,
             },
         });
@@ -56,7 +57,7 @@ class TaskService {
     /**
      * Atualiza título e descrição de uma tarefa.
      */
-    async update(taskId, userId, { title, description }) {
+    async update(taskId, userId, { title, description, dueDate }) {
         // Garante que a tarefa existe e pertence ao usuário
         await this.findById(taskId, userId);
 
@@ -67,6 +68,7 @@ class TaskService {
             data: {
                 title: title.trim(),
                 description: description ? description.trim() : '',
+                dueDate: dueDate ? new Date(dueDate) : null,
             },
         });
 

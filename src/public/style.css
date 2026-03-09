@@ -456,6 +456,10 @@ body {
   gap: 12px;
 }
 
+.date-group {
+  max-width: 180px;
+}
+
 .form-actions {
   display: flex;
   justify-content: flex-end;
@@ -652,9 +656,18 @@ body {
   color: var(--success);
 }
 
-.task-date {
+.task-date,
+.task-due-date {
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.task-due-date {
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 3px 6px;
+  border-radius: 4px;
 }
 
 /* Ações do card */

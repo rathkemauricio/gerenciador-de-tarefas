@@ -24,6 +24,7 @@ model Task {
   title       String   @db.VarChar(200)
   description String?  @db.Text
   status      String   @default("pending")
+  dueDate     DateTime? @map("due_date")
   userId      Int      @map("user_id")
   createdAt   DateTime @default(now()) @map("created_at")
 

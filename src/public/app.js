@@ -176,11 +176,11 @@ function enterDashboard() {
 /** Carrega as tarefas do usuário logado */
 async function loadTasks() {
     const loadingEl = document.getElementById('tasks-loading');
-    const listEl = document.getElementById('tasks-list');
+    const boardEl = document.getElementById('tasks-board');
     const emptyEl = document.getElementById('tasks-empty');
 
     loadingEl.classList.remove('hidden');
-    listEl.classList.add('hidden');
+    if (boardEl) boardEl.classList.add('hidden');
     emptyEl.classList.add('hidden');
 
     try {
@@ -201,9 +201,10 @@ async function handleCreateTask(event) {
     event.preventDefault();
     const title = document.getElementById('task-title').value;
     const description = document.getElementById('task-description').value;
+    const dueDate = document.getElementById('task-due-date').value || null;
 
     try {
-        const data = await apiRequest('/tasks', 'POST', { title, description });
+        const data = await apiRequest('/tasks', 'POST', { title, description, dueDate });
         if (data.success) {
             state.tasks.unshift(data.task); // Adiciona no início da lista
             renderTasks();
@@ -261,6 +262,7 @@ function openEditModal(taskId) {
     document.getElementById('edit-task-id').value = task.id;
     document.getElementById('edit-title').value = task.title;
     document.getElementById('edit-description').value = task.description || '';
+    document.getElementById('edit-due-date').value = task.dueDate ? task.dueDate.split('T')[0] : '';
 
     document.getElementById('edit-modal').classList.remove('hidden');
 }
@@ -278,9 +280,10 @@ async function handleUpdateTask(event) {
     const taskId = parseInt(document.getElementById('edit-task-id').value);
     const title = document.getElementById('edit-title').value;
     const description = document.getElementById('edit-description').value;
+    const dueDate = document.getElementById('edit-due-date').value || null;
 
     try {
-        const data = await apiRequest(`/tasks/${taskId}`, 'PUT', { title, description });
+        const data = await apiRequest(`/tasks/${taskId}`, 'PUT', { title, description, dueDate });
         if (data.success) {
             const idx = state.tasks.findIndex(t => t.id === taskId);
             if (idx !== -1) state.tasks[idx] = data.task;
@@ -346,7 +349,8 @@ function createTaskCardHTML(task) {
         <div class="task-footer">
             <div class="task-meta">
               <span class="task-badge ${task.status}">${statusLabel}</span>
-              <span class="task-date">${formatDate(task.createdAt)}</span>
+              <span class="task-date">Criado em: ${formatDate(task.createdAt)}</span>
+              ${task.dueDate ? `<span class="task-due-date">📅 Para: ${formatDate(task.dueDate)}</span>` : `<span class="task-due-date">Sem limite</span>`}
             </div>
             <div class="task-status-control">
                <select class="status-select ${task.status}" onchange="handleStatusChange(${task.id}, this.value)">

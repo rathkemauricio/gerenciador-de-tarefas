@@ -19,6 +19,8 @@ const API_BASE = '/api';
 const state = {
     currentUser: null,
     tasks: [],
+    currentMonth: new Date().getMonth(),
+    currentYear: new Date().getFullYear(),
 };
 
 // ============================================================
@@ -393,6 +395,103 @@ function renderTasks() {
     if (listPending) listPending.innerHTML = pendingTasks.map(createTaskCardHTML).join('');
     if (listInProgress) listInProgress.innerHTML = inProgressTasks.map(createTaskCardHTML).join('');
     if (listDone) listDone.innerHTML = doneTasks.map(createTaskCardHTML).join('');
+
+    // Atualiza o calendário sempre que a lista de tarefas é renderizada
+    renderCalendar();
+}
+
+// ============================================================
+// CALENDÁRIO
+// ============================================================
+
+const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+/** Altera o mês atual do calendário exibido */
+function changeMonth(delta) {
+    state.currentMonth += delta;
+    if (state.currentMonth < 0) {
+        state.currentMonth = 11;
+        state.currentYear--;
+    } else if (state.currentMonth > 11) {
+        state.currentMonth = 0;
+        state.currentYear++;
+    }
+    renderCalendar();
+}
+
+/** Renderiza o grid de dias e as tarefas que expiram neles */
+function renderCalendar() {
+    const calendarSection = document.getElementById('calendar-section');
+    if (!calendarSection) return;
+
+    if (state.tasks.length === 0) {
+        calendarSection.classList.add('hidden');
+        return;
+    }
+    calendarSection.classList.remove('hidden');
+
+    const monthYearText = document.getElementById('calendar-month-year');
+    const daysContainer = document.getElementById('calendar-days');
+
+    monthYearText.textContent = `${monthNames[state.currentMonth]} de ${state.currentYear}`;
+    daysContainer.innerHTML = '';
+
+    const firstDay = new Date(state.currentYear, state.currentMonth, 1).getDay(); // Dia da semana que inicia o mês (0 = dom)
+    const daysInMonth = new Date(state.currentYear, state.currentMonth + 1, 0).getDate(); // Total de dias no mês
+    const startOffset = firstDay;
+
+    const today = new Date();
+    const isCurrentMonth = today.getMonth() === state.currentMonth && today.getFullYear() === state.currentYear;
+    const currentDayNumber = today.getDate();
+
+    // Filtra tarefas que têm uma data limite (dueDate) dentro do mês exibido
+    const tasksInThisMonth = state.tasks.filter(t => {
+        if (!t.dueDate) return false;
+
+        // Assegurar que o split não quebre (o formato que salvamos/chega da db é ISO "2026-03-09T...")
+        const parts = t.dueDate.split('T')[0].split('-');
+        if (parts.length < 3) return false;
+
+        const taskYear = parseInt(parts[0]);
+        const taskMonth = parseInt(parts[1]) - 1; // Mês no JS é 0-indexed
+
+        return taskYear === state.currentYear && taskMonth === state.currentMonth;
+    });
+
+    const totalCells = Math.ceil((daysInMonth + startOffset) / 7) * 7;
+
+    for (let i = 0; i < totalCells; i++) {
+        const div = document.createElement('div');
+        div.className = 'calendar-day';
+
+        if (i < startOffset || i >= startOffset + daysInMonth) {
+            div.classList.add('empty');
+        } else {
+            const dayNum = i - startOffset + 1;
+
+            if (isCurrentMonth && dayNum === currentDayNumber) {
+                div.classList.add('today');
+            }
+
+            // Puxa as tarefas do dia específico
+            const tasksToday = tasksInThisMonth.filter(t => {
+                const parts = t.dueDate.split('T')[0].split('-');
+                const dt = parseInt(parts[2]);
+                return dt === dayNum;
+            });
+
+            // HTML: número do dia + "dots" de tarefa
+            div.innerHTML = `
+                <div class="day-number">${dayNum}</div>
+                ${tasksToday.map(t => {
+                const statusClass = t.status === 'done' ? 'done' : (t.status === 'in_progress' ? 'in_progress' : '');
+                return `<div class="calendar-task-dot ${statusClass}" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</div>`;
+            }).join('')}
+            `;
+        }
+
+        daysContainer.appendChild(div);
+    }
 }
 
 /** Previne XSS ao renderizar conteúdo do usuário no HTML */

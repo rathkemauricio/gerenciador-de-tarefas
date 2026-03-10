@@ -94,6 +94,16 @@
         <span class="brand-name">taskfy</span>
       </div>
       <div class="navbar-user">
+        <div class="notification-wrapper">
+          <button id="btn-notifications" class="btn-icon bell-btn" onclick="toggleNotifications()">
+            🔔
+            <span id="notification-badge" class="badge hidden">0</span>
+          </button>
+          <div id="notification-dropdown" class="notification-dropdown hidden">
+            <div class="dropdown-header">Notificações</div>
+            <ul id="notification-list" class="notification-list"></ul>
+          </div>
+        </div>
         <span id="user-greeting" class="user-greeting"></span>
         <button class="btn btn-outline btn-sm" id="btn-logout" onclick="handleLogout()">Sair</button>
       </div>

@@ -398,7 +398,64 @@ function renderTasks() {
 
     // Atualiza o calendário sempre que a lista de tarefas é renderizada
     renderCalendar();
+
+    // Atualiza o contador de notificações
+    updateNotifications();
 }
+
+// ============================================================
+// NOTIFICAÇÕES (Tarefas vencendo hoje)
+// ============================================================
+
+/** Calcula e mostra tarefas que vencem hoje */
+function updateNotifications() {
+    const badge = document.getElementById('notification-badge');
+    const list = document.getElementById('notification-list');
+
+    if (!badge || !list) return;
+
+    // Tarefas pendentes ou em andamento que têm `dueDate` == hoje
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+    const tasksDueToday = state.tasks.filter(t => {
+        if (t.status === 'done' || !t.dueDate) return false;
+        const taskDateStr = t.dueDate.split('T')[0];
+        return taskDateStr === todayStr;
+    });
+
+    if (tasksDueToday.length > 0) {
+        badge.textContent = tasksDueToday.length;
+        badge.classList.remove('hidden');
+
+        list.innerHTML = tasksDueToday.map(t => `
+            <li class="notification-item" onclick="openEditModal(${t.id}); toggleNotifications()">
+                <div class="notif-title">${escapeHtml(t.title)}</div>
+                <div class="notif-desc">Vence hoje!</div>
+            </li>
+        `).join('');
+    } else {
+        badge.classList.add('hidden');
+        list.innerHTML = `<li class="notification-item empty">Nenhuma tarefa vencendo hoje.</li>`;
+    }
+}
+
+/** Mostra ou esconde o dropdown de notificações */
+function toggleNotifications() {
+    const dropdown = document.getElementById('notification-dropdown');
+    if (dropdown) {
+        dropdown.classList.toggle('hidden');
+    }
+}
+
+// Fechar dropdown de notificação se o usuário clicar fora
+document.addEventListener('click', (event) => {
+    const wrapper = event.target.closest('.notification-wrapper');
+    const dropdown = document.getElementById('notification-dropdown');
+    if (!wrapper && dropdown && !dropdown.classList.contains('hidden')) {
+        dropdown.classList.add('hidden');
+    }
+});
 
 // ============================================================
 // CALENDÁRIO
@@ -444,12 +501,13 @@ function renderCalendar() {
     const isCurrentMonth = today.getMonth() === state.currentMonth && today.getFullYear() === state.currentYear;
     const currentDayNumber = today.getDate();
 
-    // Filtra tarefas que têm uma data limite (dueDate) dentro do mês exibido
+    // Filtra tarefas que pertencem a este mês (usando dueDate ou createdAt se não houver data limite)
     const tasksInThisMonth = state.tasks.filter(t => {
-        if (!t.dueDate) return false;
+        const targetDate = t.dueDate || t.createdAt;
+        if (!targetDate) return false;
 
         // Assegurar que o split não quebre (o formato que salvamos/chega da db é ISO "2026-03-09T...")
-        const parts = t.dueDate.split('T')[0].split('-');
+        const parts = targetDate.split('T')[0].split('-');
         if (parts.length < 3) return false;
 
         const taskYear = parseInt(parts[0]);
@@ -473,12 +531,19 @@ function renderCalendar() {
                 div.classList.add('today');
             }
 
-            // Puxa as tarefas do dia específico
+            // Puxa as tarefas do dia específico considerando dueDate ou createdAt
             const tasksToday = tasksInThisMonth.filter(t => {
-                const parts = t.dueDate.split('T')[0].split('-');
+                const targetDate = t.dueDate || t.createdAt;
+                const parts = targetDate.split('T')[0].split('-');
                 const dt = parseInt(parts[2]);
                 return dt === dayNum;
             });
+
+            // Se tiver tarefas, torna o div da data clicável
+            if (tasksToday.length > 0) {
+                div.classList.add('has-tasks');
+                div.onclick = () => openDayModal(state.currentYear, state.currentMonth, dayNum, tasksToday);
+            }
 
             // HTML: número do dia + "dots" de tarefa
             div.innerHTML = `
@@ -492,6 +557,36 @@ function renderCalendar() {
 
         daysContainer.appendChild(div);
     }
+}
+
+/** Traz o Modal do dia com a lista de tasks */
+function openDayModal(year, month, day, tasks) {
+    const modal = document.getElementById('calendar-day-modal');
+    const title = document.getElementById('day-modal-title');
+    const list = document.getElementById('day-modal-tasks');
+    const emptyState = document.getElementById('day-modal-empty');
+
+    const dateStr = `${day.toString().padStart(2, '0')}/${(month + 1).toString().padStart(2, '0')}/${year}`;
+    title.textContent = `Tarefas de ${dateStr}`;
+
+    list.innerHTML = '';
+
+    if (!tasks || tasks.length === 0) {
+        list.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+    } else {
+        emptyState.classList.add('hidden');
+        list.classList.remove('hidden');
+        list.innerHTML = tasks.map(createTaskCardHTML).join('');
+    }
+
+    modal.classList.remove('hidden');
+}
+
+/** Fecha o modal do dia */
+function closeDayModal(event) {
+    if (event && event.target !== document.getElementById('calendar-day-modal')) return;
+    document.getElementById('calendar-day-modal').classList.add('hidden');
 }
 
 /** Previne XSS ao renderizar conteúdo do usuário no HTML */
